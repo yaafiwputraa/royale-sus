@@ -169,7 +169,7 @@ const Button = ({ children, onClick, variant = 'primary', disabled = false, clas
         primary: "bg-[#4A8DFF] border-b-[6px] border-[#2A5DAB] text-white hover:brightness-110 active:border-b-0 active:translate-y-[6px]",
         danger: "bg-[#FF4D4D] border-b-[6px] border-[#990000] text-white hover:brightness-110 active:border-b-0 active:translate-y-[6px]",
         success: "bg-[#66CC33] border-b-[6px] border-[#336600] text-white hover:brightness-110 active:border-b-0 active:translate-y-[6px]",
-        gold: "bg-[#FFCC00] border-b-[6px] border-[#CC9900] text-[#553300] hover:brightness-110 active:border-b-0 active:translate-y-[6px]", // Classic CR Button
+        gold: "bg-[#FFCC00] border-b-[6px] border-[#CC9900] text-[#553300] hover:brightness-110 active:border-b-0 active:translate-y-[6px]", 
         purple: "bg-[#B54DFF] border-b-[6px] border-[#660099] text-white hover:brightness-110 active:border-b-0 active:translate-y-[6px]",
         secondary: "bg-[#555] border-b-[6px] border-[#333] text-gray-200 hover:brightness-110 active:border-b-0 active:translate-y-[6px]"
     };
@@ -208,34 +208,63 @@ const RangeSlider = ({ label, value, min, max, onChange, colorClass = "accent-[#
     </div>
 );
 
+// --- HELPER FOR LOCAL STORAGE ---
+// Fungsi ini untuk membaca data saat awal load
+const getInitialState = (key, defaultValue) => {
+  const saved = localStorage.getItem(key);
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch (e) {
+      return defaultValue;
+    }
+  }
+  return defaultValue;
+};
+
 // --- MAIN APP ---
 
 export default function ClashImpostorApp() {
-  const [phase, setPhase] = useState('setup'); 
-  const [settings, setSettings] = useState({
+  // --- STATE WITH AUTO-LOAD ---
+  // Kita ubah semua useState agar membaca LocalStorage dulu
+  const [phase, setPhase] = useState(() => getInitialState('rs_phase', 'setup')); 
+  const [settings, setSettings] = useState(() => getInitialState('rs_settings', {
     playerCount: 4,
     impostorCount: 1,
     smartImpostor: true,
     showRoles: true, 
-  });
+  }));
   
-  const [players, setPlayers] = useState([]);
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
-  const [isCardVisible, setIsCardVisible] = useState(false);
+  const [players, setPlayers] = useState(() => getInitialState('rs_players', []));
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(() => getInitialState('rs_idx', 0));
+  const [isCardVisible, setIsCardVisible] = useState(false); // Tidak perlu disimpan, keamanan
   const [voteTarget, setVoteTarget] = useState(null);
   
-  const [gameData, setGameData] = useState({
+  const [gameData, setGameData] = useState(() => getInitialState('rs_gamedata', {
     civilianCard: null,
     impostorCard: null,
     firstSpeaker: '',
     caughtImpostor: null,
     eliminatedCount: 0,
     turnLog: [],
-  });
+  }));
 
-  const [guessSelection, setGuessSelection] = useState('');
-  const [winner, setWinner] = useState(null); 
-  const [winReason, setWinReason] = useState('');
+  const [guessSelection, setGuessSelection] = useState(() => getInitialState('rs_guess', ''));
+  const [winner, setWinner] = useState(() => getInitialState('rs_winner', null)); 
+  const [winReason, setWinReason] = useState(() => getInitialState('rs_reason', ''));
+
+  // --- AUTO-SAVE EFFECT ---
+  // Setiap kali ada state penting berubah, simpan ke LocalStorage
+  useEffect(() => {
+    localStorage.setItem('rs_phase', JSON.stringify(phase));
+    localStorage.setItem('rs_settings', JSON.stringify(settings));
+    localStorage.setItem('rs_players', JSON.stringify(players));
+    localStorage.setItem('rs_idx', JSON.stringify(currentPlayerIndex));
+    localStorage.setItem('rs_gamedata', JSON.stringify(gameData));
+    localStorage.setItem('rs_guess', JSON.stringify(guessSelection));
+    localStorage.setItem('rs_winner', JSON.stringify(winner));
+    localStorage.setItem('rs_reason', JSON.stringify(winReason));
+  }, [phase, settings, players, currentPlayerIndex, gameData, guessSelection, winner, winReason]);
 
   // --- LOGIC ---
 
@@ -262,36 +291,25 @@ export default function ClashImpostorApp() {
     let impCard;
 
     if (settings.smartImpostor) {
-      // --- STRICT SIMILARITY LOGIC (Score >= 2) ---
-      // Score System:
-      // +1 point for SAME TYPE
-      // +1 point for EACH SAME TAG
-      // Required: At least 2 points total to be considered "Similar"
-      
       const getSimilarityScore = (a, b) => {
         let score = 0;
         if (a.type === b.type) score += 1;
-        // Count matching tags
         const sharedTags = a.tags.filter(t => b.tags.includes(t));
         score += sharedTags.length;
         return score;
       };
 
-      // 1. Try Strict Mode (Score >= 2)
       let similar = CARDS_DB.filter(c => c.id !== civCard.id && getSimilarityScore(c, civCard) >= 2);
 
-      // 2. Fallback to Loose Mode (Score >= 1) if no strict match found
       if (similar.length === 0) {
         similar = CARDS_DB.filter(c => c.id !== civCard.id && getSimilarityScore(c, civCard) >= 1);
       }
 
-      // 3. Final Fallback (Random) if absolutely no similarity found (very rare)
       impCard = similar.length > 0 
         ? similar[Math.floor(Math.random() * similar.length)] 
         : CARDS_DB.find(c => c.id !== civCard.id);
         
     } else {
-      // Completely Random Mode
       const others = CARDS_DB.filter(c => c.id !== civCard.id);
       impCard = others[Math.floor(Math.random() * others.length)];
     }
@@ -305,20 +323,39 @@ export default function ClashImpostorApp() {
       };
     });
 
-    setPlayers(activePlayers);
-    setGameData({
+    // Reset Game Data
+    const newGameData = {
       civilianCard: civCard,
       impostorCard: impCard,
       firstSpeaker: activePlayers[Math.floor(Math.random() * activePlayers.length)].name,
       caughtImpostor: null,
       eliminatedCount: 0,
       turnLog: []
-    });
+    };
+
+    // Reset Winner State
+    setWinner(null);
+    setWinReason('');
+    setGuessSelection('');
+
+    // Update State
+    setPlayers(activePlayers);
+    setGameData(newGameData);
     setCurrentPlayerIndex(0);
     setPhase('reveal');
   };
 
   const exitGame = () => {
+    // Clear Local Storage for Clean Start
+    localStorage.removeItem('rs_phase');
+    localStorage.removeItem('rs_players');
+    localStorage.removeItem('rs_idx');
+    localStorage.removeItem('rs_gamedata');
+    localStorage.removeItem('rs_guess');
+    localStorage.removeItem('rs_winner');
+    localStorage.removeItem('rs_reason');
+    // Note: settings biasanya disimpan, jadi tidak kita hapus agar user tidak perlu setting ulang
+
     const tempPlayers = Array.from({ length: settings.playerCount }, (_, i) => ({ id: i, name: '' }));
     setPlayers(tempPlayers);
     setPhase('setup');
@@ -691,16 +728,46 @@ export default function ClashImpostorApp() {
   const renderEnd = () => (
     <div className="min-h-full flex flex-col items-center animate-in zoom-in duration-500 pb-24 pt-8">
       <div className="mb-8 relative animate-bounce">
+        {/* Glow Effect Behind Image */}
         <div className={`absolute inset-0 blur-[60px] opacity-60 ${winner === 'civilian' ? 'bg-[#4A8DFF]' : 'bg-[#FF4D4D]'}`}></div>
+        
         {winner === 'civilian' ? (
-            <div className="bg-gradient-to-b from-[#4A8DFF] to-[#2A5DAB] p-8 rounded-[2rem] shadow-[0_10px_0_#1A3D7B] border-4 border-[#8AC0FF] relative z-10">
-                <ShieldAlert className="w-24 h-24 text-white drop-shadow-md" />
+            // --- CIVILIAN WIN IMAGE ---
+            <div className="relative z-10">
+                <img 
+                    src="/civilian_logo.jpg" 
+                    alt="Civilian Win" 
+                    className="w-40 h-40 object-cover rounded-[2rem] shadow-[0_10px_0_#1A3D7B] border-4 border-[#8AC0FF]"
+                    onError={(e) => {
+                        // Fallback kalau gambar belum ada/error, balik ke Icon
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'block';
+                    }}
+                />
+                {/* Fallback Icon (Hidden by default) */}
+                <div className="hidden bg-gradient-to-b from-[#4A8DFF] to-[#2A5DAB] p-8 rounded-[2rem] shadow-[0_10px_0_#1A3D7B] border-4 border-[#8AC0FF]">
+                    <ShieldAlert className="w-24 h-24 text-white drop-shadow-md" />
+                </div>
             </div>
         ) : (
-            <div className="bg-gradient-to-b from-[#FF4D4D] to-[#990000] p-8 rounded-[2rem] shadow-[0_10px_0_#660000] border-4 border-[#FF8888] relative z-10">
-                <VenetianMask className="w-24 h-24 text-white drop-shadow-md" />
+            // --- IMPOSTOR WIN IMAGE ---
+            <div className="relative z-10">
+                <img 
+                    src="/impostor_logo.jpg" 
+                    alt="Impostor Win" 
+                    className="w-40 h-40 object-cover rounded-[2rem] shadow-[0_10px_0_#660000] border-4 border-[#FF8888]"
+                    onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'block';
+                    }}
+                />
+                {/* Fallback Icon */}
+                <div className="hidden bg-gradient-to-b from-[#FF4D4D] to-[#990000] p-8 rounded-[2rem] shadow-[0_10px_0_#660000] border-4 border-[#FF8888]">
+                    <VenetianMask className="w-24 h-24 text-white drop-shadow-md" />
+                </div>
             </div>
         )}
+        
         <div className="absolute -top-6 -right-6 bg-[#FFCC00] p-3 rounded-2xl shadow-[0_4px_0_#CC9900] border-2 border-white z-20">
             <Crown className="w-8 h-8 text-[#553300] fill-current" />
         </div>
