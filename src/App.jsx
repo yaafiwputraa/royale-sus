@@ -1,141 +1,150 @@
 import React, { useState, useEffect } from 'react';
-import { Users, VenetianMask, Eye, EyeOff, Crown, Swords, Target, HelpCircle, RefreshCw, Skull, ShieldAlert, AlertTriangle, ImageOff, Play, LogOut, Sparkles } from 'lucide-react';
+import { Users, VenetianMask, Eye, EyeOff, Crown, Swords, Target, HelpCircle, RefreshCw, Skull, ShieldAlert, AlertTriangle, ImageOff, Play, LogOut, Sparkles, Check, X } from 'lucide-react';
 
-// --- DATASETS (COMPLETE 121+ CARDS) ---
+// --- DATASETS (ENHANCED TAGS FOR BETTER SIMILARITY) ---
+// Added explicit 'building', 'spell', 'troop' tags to help the algorithm
 const CARDS_DB = [
   // --- COMMONS ---
-  { id: 'skeletons', name: 'Skeletons', type: 'Swarm', tags: ['ground', 'cycle'] },
-  { id: 'ice-spirit', name: 'Ice Spirit', type: 'Spirit', tags: ['freeze', 'kamikaze'] },
-  { id: 'fire-spirit', name: 'Fire Spirit', type: 'Spirit', tags: ['splash', 'kamikaze'] },
-  { id: 'electro-spirit', name: 'Electro Spirit', type: 'Spirit', tags: ['stun', 'chain'] },
-  { id: 'heal-spirit', name: 'Heal Spirit', type: 'Spirit', tags: ['heal'] },
-  { id: 'goblins', name: 'Goblins', type: 'Swarm', tags: ['ground', 'melee'] },
-  { id: 'spear-goblins', name: 'Spear Goblins', type: 'Swarm', tags: ['ground', 'range', 'swarm'] },
-  { id: 'bats', name: 'Bats', type: 'Swarm', tags: ['air', 'swarm'] },
-  { id: 'zap', name: 'Zap', type: 'Spell', tags: ['stun', 'small_damage'] },
-  { id: 'giant-snowball', name: 'Giant Snowball', type: 'Spell', tags: ['slow', 'knockback'] },
-  { id: 'archers', name: 'Archers', type: 'Support', tags: ['ground', 'range'] },
-  { id: 'arrows', name: 'Arrows', type: 'Spell', tags: ['damage', 'splash'] },
-  { id: 'knight', name: 'Knight', type: 'Mini Tank', tags: ['ground', 'melee'] },
-  { id: 'minions', name: 'Minions', type: 'Swarm', tags: ['air', 'swarm'] },
-  { id: 'bomber', name: 'Bomber', type: 'Support', tags: ['splash', 'ground'] },
-  { id: 'cannon', name: 'Cannon', type: 'Building', tags: ['defense'] },
-  { id: 'goblin-gang', name: 'Goblin Gang', type: 'Swarm', tags: ['ground', 'swarm'] },
-  { id: 'skeleton-barrel', name: 'Skeleton Barrel', type: 'Win Condition', tags: ['air', 'swarm'] },
-  { id: 'firecracker', name: 'Firecracker', type: 'Support', tags: ['splash', 'range', 'knockback'] },
-  { id: 'royal-delivery', name: 'Royal Delivery', type: 'Spell', tags: ['splash', 'defense'] },
-  { id: 'skeleton-dragons', name: 'Skeleton Dragons', type: 'Support', tags: ['air', 'splash'] },
+  { id: 'skeletons', name: 'Skeletons', type: 'Swarm', tags: ['troop', 'ground', 'cycle'] },
+  { id: 'ice-spirit', name: 'Ice Spirit', type: 'Spirit', tags: ['troop', 'freeze', 'kamikaze'] },
+  { id: 'fire-spirit', name: 'Fire Spirit', type: 'Spirit', tags: ['troop', 'splash', 'kamikaze'] },
+  { id: 'electro-spirit', name: 'Electro Spirit', type: 'Spirit', tags: ['troop', 'stun', 'chain'] },
+  { id: 'heal-spirit', name: 'Heal Spirit', type: 'Spirit', tags: ['troop', 'heal'] },
+  { id: 'goblins', name: 'Goblins', type: 'Swarm', tags: ['troop', 'ground', 'melee'] },
+  { id: 'spear-goblins', name: 'Spear Goblins', type: 'Swarm', tags: ['troop', 'ground', 'range', 'swarm'] },
+  { id: 'bats', name: 'Bats', type: 'Swarm', tags: ['troop', 'air', 'swarm'] },
+  { id: 'zap', name: 'Zap', type: 'Spell', tags: ['spell', 'stun', 'small_damage'] },
+  { id: 'giant-snowball', name: 'Giant Snowball', type: 'Spell', tags: ['spell', 'slow', 'knockback'] },
+  { id: 'archers', name: 'Archers', type: 'Support', tags: ['troop', 'ground', 'range'] },
+  { id: 'arrows', name: 'Arrows', type: 'Spell', tags: ['spell', 'damage', 'splash'] },
+  { id: 'knight', name: 'Knight', type: 'Mini Tank', tags: ['troop', 'ground', 'melee'] },
+  { id: 'minions', name: 'Minions', type: 'Swarm', tags: ['troop', 'air', 'swarm'] },
+  { id: 'bomber', name: 'Bomber', type: 'Support', tags: ['troop', 'splash', 'ground'] },
+  { id: 'cannon', name: 'Cannon', type: 'Building', tags: ['building', 'defense'] },
+  { id: 'goblin-gang', name: 'Goblin Gang', type: 'Swarm', tags: ['troop', 'ground', 'swarm'] },
+  { id: 'skeleton-barrel', name: 'Skeleton Barrel', type: 'Win Condition', tags: ['troop', 'air', 'swarm'] },
+  { id: 'firecracker', name: 'Firecracker', type: 'Support', tags: ['troop', 'splash', 'range', 'knockback'] },
+  { id: 'royal-delivery', name: 'Royal Delivery', type: 'Spell', tags: ['spell', 'splash', 'defense'] },
+  { id: 'skeleton-dragons', name: 'Skeleton Dragons', type: 'Support', tags: ['troop', 'air', 'splash'] },
   { id: 'mortar', name: 'Mortar', type: 'Win Condition', tags: ['building', 'siege'] },
-  { id: 'tesla', name: 'Tesla', type: 'Building', tags: ['defense', 'air_ground'] },
-  { id: 'barbarians', name: 'Barbarians', type: 'Swarm', tags: ['ground', 'melee'] },
-  { id: 'minion-horde', name: 'Minion Horde', type: 'Swarm', tags: ['air', 'swarm'] },
-  { id: 'rascals', name: 'Rascals', type: 'Mini Tank', tags: ['defense', 'swarm'] },
-  { id: 'royal-giant', name: 'Royal Giant', type: 'Win Condition', tags: ['tank', 'range', 'building_target'] },
-  { id: 'elite-barbarians', name: 'Elite Barbarians', type: 'Win Condition', tags: ['fast', 'high_damage'] },
-  { id: 'royal-recruits', name: 'Royal Recruits', type: 'Swarm', tags: ['shield', 'defense'] },
+  { id: 'tesla', name: 'Tesla', type: 'Building', tags: ['building', 'defense', 'air_ground'] },
+  { id: 'barbarians', name: 'Barbarians', type: 'Swarm', tags: ['troop', 'ground', 'melee'] },
+  { id: 'minion-horde', name: 'Minion Horde', type: 'Swarm', tags: ['troop', 'air', 'swarm'] },
+  { id: 'rascals', name: 'Rascals', type: 'Mini Tank', tags: ['troop', 'defense', 'swarm'] },
+  { id: 'royal-giant', name: 'Royal Giant', type: 'Win Condition', tags: ['troop', 'tank', 'range', 'building_target'] },
+  { id: 'elite-barbarians', name: 'Elite Barbarians', type: 'Win Condition', tags: ['troop', 'fast', 'high_damage'] },
+  { id: 'royal-recruits', name: 'Royal Recruits', type: 'Swarm', tags: ['troop', 'shield', 'defense'] },
 
   // --- RARES ---
-  { id: 'ice-golem', name: 'Ice Golem', type: 'Mini Tank', tags: ['kite', 'building_target'] },
-  { id: 'tombstone', name: 'Tombstone', type: 'Building', tags: ['spawner', 'defense'] },
-  { id: 'dart-goblin', name: 'Dart Goblin', type: 'Support', tags: ['fast', 'range'] },
-  { id: 'earthquake', name: 'Earthquake', type: 'Spell', tags: ['building_damage', 'slow'] },
-  { id: 'elixir-golem', name: 'Elixir Golem', type: 'Win Condition', tags: ['tank', 'building_target'] },
-  { id: 'mega-minion', name: 'Mega Minion', type: 'Support', tags: ['air', 'high_damage'] },
-  { id: 'battle-healer', name: 'Battle Healer', type: 'Mini Tank', tags: ['heal', 'ground'] },
-  { id: 'musketeer', name: 'Musketeer', type: 'Support', tags: ['range', 'ground'] },
-  { id: 'mini-pekka', name: 'Mini P.E.K.K.A', type: 'Mini Tank', tags: ['high_damage', 'ground'] },
-  { id: 'hog-rider', name: 'Hog Rider', type: 'Win Condition', tags: ['fast', 'building_target'] },
-  { id: 'valkyrie', name: 'Valkyrie', type: 'Mini Tank', tags: ['splash', 'ground', 'melee'] },
-  { id: 'battle-ram', name: 'Battle Ram', type: 'Win Condition', tags: ['charge', 'building_target'] },
-  { id: 'zappies', name: 'Zappies', type: 'Support', tags: ['stun', 'split'] },
-  { id: 'flying-machine', name: 'Flying Machine', type: 'Support', tags: ['air', 'range'] },
-  { id: 'bomb-tower', name: 'Bomb Tower', type: 'Building', tags: ['splash', 'defense'] },
-  { id: 'furnace', name: 'Furnace', type: 'Building', tags: ['spawner'] },
-  { id: 'goblin-cage', name: 'Goblin Cage', type: 'Building', tags: ['defense', 'counter_push'] },
-  { id: 'fireball', name: 'Fireball', type: 'Spell', tags: ['damage', 'knockback'] },
-  { id: 'wizard', name: 'Wizard', type: 'Support', tags: ['splash', 'range'] },
-  { id: 'goblin-hut', name: 'Goblin Hut', type: 'Building', tags: ['spawner'] },
-  { id: 'inferno-tower', name: 'Inferno Tower', type: 'Building', tags: ['defense', 'tank_killer'] },
-  { id: 'royal-hogs', name: 'Royal Hogs', type: 'Win Condition', tags: ['swarm', 'building_target'] },
-  { id: 'giant', name: 'Giant', type: 'Win Condition', tags: ['tank', 'building_target'] },
-  { id: 'goblin-demolisher', name: 'Goblin Demolisher', type: 'Win Condition', tags: ['explosive', 'building_target'] },
-  { id: 'elixir-collector', name: 'Elixir Collector', type: 'Building', tags: ['production'] },
-  { id: 'rocket', name: 'Rocket', type: 'Spell', tags: ['high_damage'] },
-  { id: 'barbarian-hut', name: 'Barbarian Hut', type: 'Building', tags: ['spawner'] },
-  { id: 'three-musketeers', name: 'Three Musketeers', type: 'Win Condition', tags: ['high_cost', 'range'] },
-  { id: 'suspicious-bush', name: 'Suspicious Bush', type: 'Win Condition', tags: ['stealth', 'building_target'] },
+  { id: 'ice-golem', name: 'Ice Golem', type: 'Mini Tank', tags: ['troop', 'kite', 'building_target'] },
+  { id: 'tombstone', name: 'Tombstone', type: 'Building', tags: ['building', 'spawner', 'defense'] },
+  { id: 'dart-goblin', name: 'Dart Goblin', type: 'Support', tags: ['troop', 'fast', 'range'] },
+  { id: 'earthquake', name: 'Earthquake', type: 'Spell', tags: ['spell', 'building_damage', 'slow'] },
+  { id: 'elixir-golem', name: 'Elixir Golem', type: 'Win Condition', tags: ['troop', 'tank', 'building_target'] },
+  { id: 'mega-minion', name: 'Mega Minion', type: 'Support', tags: ['troop', 'air', 'high_damage'] },
+  { id: 'battle-healer', name: 'Battle Healer', type: 'Mini Tank', tags: ['troop', 'heal', 'ground'] },
+  { id: 'musketeer', name: 'Musketeer', type: 'Support', tags: ['troop', 'range', 'ground'] },
+  { id: 'mini-pekka', name: 'Mini P.E.K.K.A', type: 'Mini Tank', tags: ['troop', 'high_damage', 'ground'] },
+  { id: 'hog-rider', name: 'Hog Rider', type: 'Win Condition', tags: ['troop', 'fast', 'building_target'] },
+  { id: 'valkyrie', name: 'Valkyrie', type: 'Mini Tank', tags: ['troop', 'splash', 'ground', 'melee'] },
+  { id: 'battle-ram', name: 'Battle Ram', type: 'Win Condition', tags: ['troop', 'charge', 'building_target'] },
+  { id: 'zappies', name: 'Zappies', type: 'Support', tags: ['troop', 'stun', 'split'] },
+  { id: 'flying-machine', name: 'Flying Machine', type: 'Support', tags: ['troop', 'air', 'range'] },
+  { id: 'bomb-tower', name: 'Bomb Tower', type: 'Building', tags: ['building', 'splash', 'defense'] },
+  { id: 'furnace', name: 'Furnace', type: 'Building', tags: ['building', 'spawner'] },
+  { id: 'goblin-cage', name: 'Goblin Cage', type: 'Building', tags: ['building', 'defense', 'counter_push'] },
+  { id: 'fireball', name: 'Fireball', type: 'Spell', tags: ['spell', 'damage', 'knockback'] },
+  { id: 'wizard', name: 'Wizard', type: 'Support', tags: ['troop', 'splash', 'range'] },
+  { id: 'goblin-hut', name: 'Goblin Hut', type: 'Building', tags: ['building', 'spawner'] },
+  { id: 'inferno-tower', name: 'Inferno Tower', type: 'Building', tags: ['building', 'defense', 'tank_killer'] },
+  { id: 'royal-hogs', name: 'Royal Hogs', type: 'Win Condition', tags: ['troop', 'swarm', 'building_target'] },
+  { id: 'giant', name: 'Giant', type: 'Win Condition', tags: ['troop', 'tank', 'building_target'] },
+  { id: 'goblin-demolisher', name: 'Goblin Demolisher', type: 'Win Condition', tags: ['troop', 'explosive', 'building_target'] },
+  { id: 'elixir-collector', name: 'Elixir Collector', type: 'Building', tags: ['building', 'production'] },
+  { id: 'rocket', name: 'Rocket', type: 'Spell', tags: ['spell', 'high_damage'] },
+  { id: 'barbarian-hut', name: 'Barbarian Hut', type: 'Building', tags: ['building', 'spawner'] },
+  { id: 'three-musketeers', name: 'Three Musketeers', type: 'Win Condition', tags: ['troop', 'high_cost', 'range'] },
+  { id: 'suspicious-bush', name: 'Suspicious Bush', type: 'Win Condition', tags: ['troop', 'stealth', 'building_target'] },
 
   // --- EPICS ---
-  { id: 'mirror', name: 'Mirror', type: 'Spell', tags: ['duplicate'] },
-  { id: 'barbarian-barrel', name: 'Barbarian Barrel', type: 'Spell', tags: ['ground', 'small_damage'] },
-  { id: 'wall-breakers', name: 'Wall Breakers', type: 'Win Condition', tags: ['fast', 'building_target'] },
-  { id: 'rage', name: 'Rage', type: 'Spell', tags: ['speed', 'damage'] },
-  { id: 'skeleton-army', name: 'Skeleton Army', type: 'Swarm', tags: ['swarm', 'ground'] },
+  { id: 'mirror', name: 'Mirror', type: 'Spell', tags: ['spell', 'duplicate'] },
+  { id: 'barbarian-barrel', name: 'Barbarian Barrel', type: 'Spell', tags: ['spell', 'ground', 'small_damage'] },
+  { id: 'wall-breakers', name: 'Wall Breakers', type: 'Win Condition', tags: ['troop', 'fast', 'building_target'] },
+  { id: 'rage', name: 'Rage', type: 'Spell', tags: ['spell', 'speed', 'damage'] },
+  { id: 'skeleton-army', name: 'Skeleton Army', type: 'Swarm', tags: ['troop', 'swarm', 'ground'] },
   { id: 'goblin-barrel', name: 'Goblin Barrel', type: 'Win Condition', tags: ['spell', 'swarm'] },
-  { id: 'guards', name: 'Guards', type: 'Swarm', tags: ['shield', 'ground'] },
-  { id: 'tornado', name: 'Tornado', type: 'Spell', tags: ['pull'] },
-  { id: 'clone', name: 'Clone', type: 'Spell', tags: ['clone', 'swarm'] },
-  { id: 'baby-dragon', name: 'Baby Dragon', type: 'Support', tags: ['air', 'splash', 'tanky'] },
-  { id: 'dark-prince', name: 'Dark Prince', type: 'Mini Tank', tags: ['charge', 'splash', 'shield'] },
-  { id: 'hunter', name: 'Hunter', type: 'Support', tags: ['shotgun', 'defense'] },
-  { id: 'freeze', name: 'Freeze', type: 'Spell', tags: ['freeze'] },
-  { id: 'poison', name: 'Poison', type: 'Spell', tags: ['damage_over_time'] },
-  { id: 'void', name: 'Void', type: 'Spell', tags: ['damage'] },
-  { id: 'balloon', name: 'Balloon', type: 'Win Condition', tags: ['air', 'building_target'] },
-  { id: 'witch', name: 'Witch', type: 'Support', tags: ['splash', 'summoner'] },
-  { id: 'prince', name: 'Prince', type: 'Mini Tank', tags: ['charge', 'ground'] },
-  { id: 'bowler', name: 'Bowler', type: 'Mini Tank', tags: ['knockback', 'splash'] },
-  { id: 'executioner', name: 'Executioner', type: 'Support', tags: ['splash', 'range'] },
-  { id: 'cannon-cart', name: 'Cannon Cart', type: 'Mini Tank', tags: ['range', 'shield'] },
-  { id: 'electro-dragon', name: 'Electro Dragon', type: 'Support', tags: ['air', 'chain'] },
-  { id: 'giant-skeleton', name: 'Giant Skeleton', type: 'Tank', tags: ['bomb', 'tank'] },
-  { id: 'goblin-giant', name: 'Goblin Giant', type: 'Win Condition', tags: ['tank', 'building_target'] },
+  { id: 'guards', name: 'Guards', type: 'Swarm', tags: ['troop', 'shield', 'ground'] },
+  { id: 'tornado', name: 'Tornado', type: 'Spell', tags: ['spell', 'pull'] },
+  { id: 'clone', name: 'Clone', type: 'Spell', tags: ['spell', 'clone', 'swarm'] },
+  { id: 'baby-dragon', name: 'Baby Dragon', type: 'Support', tags: ['troop', 'air', 'splash', 'tanky'] },
+  { id: 'dark-prince', name: 'Dark Prince', type: 'Mini Tank', tags: ['troop', 'charge', 'splash', 'shield'] },
+  { id: 'hunter', name: 'Hunter', type: 'Support', tags: ['troop', 'shotgun', 'defense'] },
+  { id: 'freeze', name: 'Freeze', type: 'Spell', tags: ['spell', 'freeze'] },
+  { id: 'poison', name: 'Poison', type: 'Spell', tags: ['spell', 'damage_over_time'] },
+  { id: 'void', name: 'Void', type: 'Spell', tags: ['spell', 'damage'] },
+  { id: 'balloon', name: 'Balloon', type: 'Win Condition', tags: ['troop', 'air', 'building_target'] },
+  { id: 'witch', name: 'Witch', type: 'Support', tags: ['troop', 'splash', 'summoner'] },
+  { id: 'prince', name: 'Prince', type: 'Mini Tank', tags: ['troop', 'charge', 'ground'] },
+  { id: 'bowler', name: 'Bowler', type: 'Mini Tank', tags: ['troop', 'knockback', 'splash'] },
+  { id: 'executioner', name: 'Executioner', type: 'Support', tags: ['troop', 'splash', 'range'] },
+  { id: 'cannon-cart', name: 'Cannon Cart', type: 'Mini Tank', tags: ['troop', 'range', 'shield'] },
+  { id: 'electro-dragon', name: 'Electro Dragon', type: 'Support', tags: ['troop', 'air', 'chain'] },
+  { id: 'giant-skeleton', name: 'Giant Skeleton', type: 'Tank', tags: ['troop', 'bomb', 'tank'] },
+  { id: 'goblin-giant', name: 'Goblin Giant', type: 'Win Condition', tags: ['troop', 'tank', 'building_target'] },
   { id: 'x-bow', name: 'X-Bow', type: 'Win Condition', tags: ['building', 'siege'] },
-  { id: 'lightning', name: 'Lightning', type: 'Spell', tags: ['stun', 'high_damage'] },
-  { id: 'pekka', name: 'P.E.K.K.A', type: 'Tank', tags: ['tank', 'high_damage', 'ground'] },
-  { id: 'golem', name: 'Golem', type: 'Win Condition', tags: ['tank', 'building_target'] },
-  { id: 'electro-giant', name: 'Electro Giant', type: 'Win Condition', tags: ['tank', 'building_target', 'zap'] },
-  { id: 'goblin-drill', name: 'Goblin Drill', type: 'Win Condition', tags: ['building', 'spawner'] },
-  { id: 'electro-titan', name: 'Electro Titan', type: 'Tank', tags: ['aura', 'ground'] },
-  { id: 'goblin-curse', name: 'Goblin Curse', type: 'Spell', tags: ['damage_amp', 'transform'] },
+  { id: 'lightning', name: 'Lightning', type: 'Spell', tags: ['spell', 'stun', 'high_damage'] },
+  { id: 'pekka', name: 'P.E.K.K.A', type: 'Tank', tags: ['troop', 'tank', 'high_damage', 'ground'] },
+  { id: 'golem', name: 'Golem', type: 'Win Condition', tags: ['troop', 'tank', 'building_target'] },
+  { id: 'electro-giant', name: 'Electro Giant', type: 'Win Condition', tags: ['troop', 'tank', 'building_target', 'zap'] },
+  { id: 'goblin-drill', name: 'Goblin Drill', type: 'Win Condition', tags: ['building', 'spawner'] }, // Drill is technically a building
+  { id: 'electro-titan', name: 'Electro Titan', type: 'Tank', tags: ['troop', 'aura', 'ground'] },
+  { id: 'goblin-curse', name: 'Goblin Curse', type: 'Spell', tags: ['spell', 'damage_amp', 'transform'] },
 
   // --- LEGENDARIES ---
-  { id: 'the-log', name: 'The Log', type: 'Spell', tags: ['knockback', 'ground'] },
-  { id: 'miner', name: 'Miner', type: 'Win Condition', tags: ['anywhere', 'mini_tank'] },
-  { id: 'princess', name: 'Princess', type: 'Support', tags: ['long_range', 'splash'] },
-  { id: 'ice-wizard', name: 'Ice Wizard', type: 'Support', tags: ['slow', 'splash'] },
-  { id: 'royal-ghost', name: 'Royal Ghost', type: 'Mini Tank', tags: ['invisible', 'splash'] },
-  { id: 'bandit', name: 'Bandit', type: 'Mini Tank', tags: ['dash', 'ground'] },
-  { id: 'fisherman', name: 'Fisherman', type: 'Support', tags: ['pull', 'ground'] },
-  { id: 'electro-wizard', name: 'Electro Wizard', type: 'Support', tags: ['stun', 'range'] },
-  { id: 'inferno-dragon', name: 'Inferno Dragon', type: 'Support', tags: ['air', 'ramp_up'] },
-  { id: 'phoenix', name: 'Phoenix', type: 'Support', tags: ['air', 'rebirth'] },
-  { id: 'magic-archer', name: 'Magic Archer', type: 'Support', tags: ['pierce', 'range'] },
-  { id: 'lumberjack', name: 'Lumberjack', type: 'Mini Tank', tags: ['fast', 'rage'] },
-  { id: 'night-witch', name: 'Night Witch', type: 'Support', tags: ['melee', 'summoner'] },
-  { id: 'mother-witch', name: 'Mother Witch', type: 'Support', tags: ['curse', 'range'] },
-  { id: 'ram-rider', name: 'Ram Rider', type: 'Win Condition', tags: ['charge', 'snare'] },
+  { id: 'the-log', name: 'The Log', type: 'Spell', tags: ['spell', 'knockback', 'ground'] },
+  { id: 'miner', name: 'Miner', type: 'Win Condition', tags: ['troop', 'anywhere', 'mini_tank'] },
+  { id: 'princess', name: 'Princess', type: 'Support', tags: ['troop', 'long_range', 'splash'] },
+  { id: 'ice-wizard', name: 'Ice Wizard', type: 'Support', tags: ['troop', 'slow', 'splash'] },
+  { id: 'royal-ghost', name: 'Royal Ghost', type: 'Mini Tank', tags: ['troop', 'invisible', 'splash'] },
+  { id: 'bandit', name: 'Bandit', type: 'Mini Tank', tags: ['troop', 'dash', 'ground'] },
+  { id: 'fisherman', name: 'Fisherman', type: 'Support', tags: ['troop', 'pull', 'ground'] },
+  { id: 'electro-wizard', name: 'Electro Wizard', type: 'Support', tags: ['troop', 'stun', 'range'] },
+  { id: 'inferno-dragon', name: 'Inferno Dragon', type: 'Support', tags: ['troop', 'air', 'ramp_up'] },
+  { id: 'phoenix', name: 'Phoenix', type: 'Support', tags: ['troop', 'air', 'rebirth'] },
+  { id: 'magic-archer', name: 'Magic Archer', type: 'Support', tags: ['troop', 'pierce', 'range'] },
+  { id: 'lumberjack', name: 'Lumberjack', type: 'Mini Tank', tags: ['troop', 'fast', 'rage'] },
+  { id: 'night-witch', name: 'Night Witch', type: 'Support', tags: ['troop', 'melee', 'summoner'] },
+  { id: 'mother-witch', name: 'Mother Witch', type: 'Support', tags: ['troop', 'curse', 'range'] },
+  { id: 'ram-rider', name: 'Ram Rider', type: 'Win Condition', tags: ['troop', 'charge', 'snare'] },
   { id: 'graveyard', name: 'Graveyard', type: 'Win Condition', tags: ['spell', 'spawner'] },
-  { id: 'sparky', name: 'Sparky', type: 'Win Condition', tags: ['high_damage', 'splash'] },
-  { id: 'mega-knight', name: 'Mega Knight', type: 'Tank', tags: ['jump', 'splash', 'tank'] },
-  { id: 'lava-hound', name: 'Lava Hound', type: 'Win Condition', tags: ['tank', 'air'] },
-  { id: 'goblin-machine', name: 'Goblin Machine', type: 'Win Condition', tags: ['tank', 'rocket'] },
+  { id: 'sparky', name: 'Sparky', type: 'Win Condition', tags: ['troop', 'high_damage', 'splash'] },
+  { id: 'mega-knight', name: 'Mega Knight', type: 'Tank', tags: ['troop', 'jump', 'splash', 'tank'] },
+  { id: 'lava-hound', name: 'Lava Hound', type: 'Win Condition', tags: ['troop', 'tank', 'air'] },
+  { id: 'goblin-machine', name: 'Goblin Machine', type: 'Win Condition', tags: ['troop', 'tank', 'rocket'] },
 
   // --- CHAMPIONS ---
-  { id: 'golden-knight', name: 'Golden Knight', type: 'Champion', tags: ['dash', 'chain'] },
-  { id: 'skeleton-king', name: 'Skeleton King', type: 'Champion', tags: ['tank', 'summoner'] },
-  { id: 'archer-queen', name: 'Archer Queen', type: 'Champion', tags: ['range', 'invisible'] },
-  { id: 'mighty-miner', name: 'Mighty Miner', type: 'Champion', tags: ['drill', 'bomb'] },
-  { id: 'monk', name: 'Monk', type: 'Champion', tags: ['reflect', 'tank'] },
-  { id: 'little-prince', name: 'Little Prince', type: 'Champion', tags: ['ramp_up', 'range'] },
-  
-  // --- TOWER TROOPS ---
-  { id: 'cannoneer', name: 'Cannoneer', type: 'Tower', tags: ['single_target', 'defense'] },
-  { id: 'dagger-duchess', name: 'Dagger Duchess', type: 'Tower', tags: ['burst', 'defense'] },
-  { id: 'tower-princess', name: 'Princess Tower', type: 'Tower', tags: ['defense'] },
+  { id: 'golden-knight', name: 'Golden Knight', type: 'Champion', tags: ['troop', 'dash', 'chain'] },
+  { id: 'skeleton-king', name: 'Skeleton King', type: 'Champion', tags: ['troop', 'tank', 'summoner'] },
+  { id: 'archer-queen', name: 'Archer Queen', type: 'Champion', tags: ['troop', 'range', 'invisible'] },
+  { id: 'mighty-miner', name: 'Mighty Miner', type: 'Champion', tags: ['troop', 'drill', 'bomb'] },
+  { id: 'monk', name: 'Monk', type: 'Champion', tags: ['troop', 'reflect', 'tank'] },
+  { id: 'little-prince', name: 'Little Prince', type: 'Champion', tags: ['troop', 'ramp_up', 'range'] },
 ];
 
 const getCardImage = (id) => `https://raw.githubusercontent.com/royaleapi/cr-api-assets/master/cards-75/${id}.png`;
+
+// --- HELPER FOR LOCAL STORAGE ---
+const getInitialState = (key, defaultValue) => {
+  const saved = localStorage.getItem(key);
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch (e) {
+      return defaultValue;
+    }
+  }
+  return defaultValue;
+};
 
 // --- UI COMPONENTS ---
 
@@ -163,7 +172,6 @@ const CardImage = ({ id, name, type, size = 'md' }) => {
     );
 };
 
-// 3D Clash Style Button
 const Button = ({ children, onClick, variant = 'primary', disabled = false, className = '' }) => {
     const variants = {
         primary: "bg-[#4A8DFF] border-b-[6px] border-[#2A5DAB] text-white hover:brightness-110 active:border-b-0 active:translate-y-[6px]",
@@ -185,10 +193,8 @@ const Button = ({ children, onClick, variant = 'primary', disabled = false, clas
     );
 };
 
-// Glass Panel with Border
 const Panel = ({ children, className = '' }) => (
     <div className={`bg-black/60 backdrop-blur-md border-2 border-white/20 p-6 rounded-3xl shadow-2xl relative overflow-hidden ${className}`}>
-        {/* Shine Effect */}
         <div className="absolute top-0 left-0 w-full h-1 bg-white/20"></div>
         {children}
     </div>
@@ -208,25 +214,9 @@ const RangeSlider = ({ label, value, min, max, onChange, colorClass = "accent-[#
     </div>
 );
 
-// --- HELPER FOR LOCAL STORAGE ---
-// Fungsi ini untuk membaca data saat awal load
-const getInitialState = (key, defaultValue) => {
-  const saved = localStorage.getItem(key);
-  if (saved) {
-    try {
-      return JSON.parse(saved);
-    } catch (e) {
-      return defaultValue;
-    }
-  }
-  return defaultValue;
-};
-
 // --- MAIN APP ---
 
 export default function ClashImpostorApp() {
-  // --- STATE WITH AUTO-LOAD ---
-  // Kita ubah semua useState agar membaca LocalStorage dulu
   const [phase, setPhase] = useState(() => getInitialState('rs_phase', 'setup')); 
   const [settings, setSettings] = useState(() => getInitialState('rs_settings', {
     playerCount: 4,
@@ -237,7 +227,7 @@ export default function ClashImpostorApp() {
   
   const [players, setPlayers] = useState(() => getInitialState('rs_players', []));
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(() => getInitialState('rs_idx', 0));
-  const [isCardVisible, setIsCardVisible] = useState(false); // Tidak perlu disimpan, keamanan
+  const [isCardVisible, setIsCardVisible] = useState(false);
   const [voteTarget, setVoteTarget] = useState(null);
   
   const [gameData, setGameData] = useState(() => getInitialState('rs_gamedata', {
@@ -253,8 +243,6 @@ export default function ClashImpostorApp() {
   const [winner, setWinner] = useState(() => getInitialState('rs_winner', null)); 
   const [winReason, setWinReason] = useState(() => getInitialState('rs_reason', ''));
 
-  // --- AUTO-SAVE EFFECT ---
-  // Setiap kali ada state penting berubah, simpan ke LocalStorage
   useEffect(() => {
     localStorage.setItem('rs_phase', JSON.stringify(phase));
     localStorage.setItem('rs_settings', JSON.stringify(settings));
@@ -265,8 +253,6 @@ export default function ClashImpostorApp() {
     localStorage.setItem('rs_winner', JSON.stringify(winner));
     localStorage.setItem('rs_reason', JSON.stringify(winReason));
   }, [phase, settings, players, currentPlayerIndex, gameData, guessSelection, winner, winReason]);
-
-  // --- LOGIC ---
 
   const handleNameChange = (id, val) => {
     setPlayers(prev => prev.map(p => p.id === id ? { ...p, name: val } : p));
@@ -287,11 +273,22 @@ export default function ClashImpostorApp() {
       if (!impostorIndices.includes(r)) impostorIndices.push(r);
     }
 
+    // --- NEW SIMILARITY LOGIC ---
     const civCard = CARDS_DB[Math.floor(Math.random() * CARDS_DB.length)];
     let impCard;
 
     if (settings.smartImpostor) {
       const getSimilarityScore = (a, b) => {
+        // Strict Category Check: Building must match Building, Troop match Troop, Spell match Spell
+        const aIsBuilding = a.tags.includes('building');
+        const bIsBuilding = b.tags.includes('building');
+        const aIsSpell = a.tags.includes('spell');
+        const bIsSpell = b.tags.includes('spell');
+
+        // If category doesn't match, IMMEDIATE DISQUALIFY (Score -100)
+        if (aIsBuilding !== bIsBuilding) return -100;
+        if (aIsSpell !== bIsSpell) return -100;
+
         let score = 0;
         if (a.type === b.type) score += 1;
         const sharedTags = a.tags.filter(t => b.tags.includes(t));
@@ -299,10 +296,24 @@ export default function ClashImpostorApp() {
         return score;
       };
 
-      let similar = CARDS_DB.filter(c => c.id !== civCard.id && getSimilarityScore(c, civCard) >= 2);
-
+      // 1. Try Strict Match
+      let similar = CARDS_DB.filter(c => c.id !== civCard.id && getSimilarityScore(c, civCard) >= 3);
+      
+      // 2. Fallback
       if (similar.length === 0) {
         similar = CARDS_DB.filter(c => c.id !== civCard.id && getSimilarityScore(c, civCard) >= 1);
+      }
+
+      // 3. Random within Same Category (Final Fallback)
+      if (similar.length === 0) {
+         similar = CARDS_DB.filter(c => {
+             if (c.id === civCard.id) return false;
+             const cIsBuilding = c.tags.includes('building');
+             const civIsBuilding = civCard.tags.includes('building');
+             const cIsSpell = c.tags.includes('spell');
+             const civIsSpell = civCard.tags.includes('spell');
+             return cIsBuilding === civIsBuilding && cIsSpell === civIsSpell;
+         });
       }
 
       impCard = similar.length > 0 
@@ -323,30 +334,23 @@ export default function ClashImpostorApp() {
       };
     });
 
-    // Reset Game Data
-    const newGameData = {
+    setWinner(null);
+    setWinReason('');
+    setGuessSelection('');
+    setPlayers(activePlayers);
+    setGameData({
       civilianCard: civCard,
       impostorCard: impCard,
       firstSpeaker: activePlayers[Math.floor(Math.random() * activePlayers.length)].name,
       caughtImpostor: null,
       eliminatedCount: 0,
       turnLog: []
-    };
-
-    // Reset Winner State
-    setWinner(null);
-    setWinReason('');
-    setGuessSelection('');
-
-    // Update State
-    setPlayers(activePlayers);
-    setGameData(newGameData);
+    });
     setCurrentPlayerIndex(0);
     setPhase('reveal');
   };
 
   const exitGame = () => {
-    // Clear Local Storage for Clean Start
     localStorage.removeItem('rs_phase');
     localStorage.removeItem('rs_players');
     localStorage.removeItem('rs_idx');
@@ -354,7 +358,6 @@ export default function ClashImpostorApp() {
     localStorage.removeItem('rs_guess');
     localStorage.removeItem('rs_winner');
     localStorage.removeItem('rs_reason');
-    // Note: settings biasanya disimpan, jadi tidak kita hapus agar user tidak perlu setting ulang
 
     const tempPlayers = Array.from({ length: settings.playerCount }, (_, i) => ({ id: i, name: '' }));
     setPlayers(tempPlayers);
@@ -396,14 +399,36 @@ export default function ClashImpostorApp() {
   };
 
   const handleImpostorGuess = () => {
+    const caughtImp = gameData.caughtImpostor;
+    
     if (guessSelection === gameData.civilianCard.id) {
+      // CLUTCH WIN
       setWinner('impostor');
-      setWinReason('Impostor Clutched (Correct Guess)!');
+      setWinReason(`Impostor ${caughtImp.name} Clutched it!`);
+      setPhase('end');
     } else {
-      setWinner('civilian');
-      setWinReason('Impostor Failed Guess!');
+      // WRONG GUESS -> ELIMINATE IMPOSTOR -> CHECK IF GAME ENDS
+      const newPlayers = players.map(p => p.id === caughtImp.id ? { ...p, isAlive: false } : p);
+      setPlayers(newPlayers);
+
+      const aliveImpostors = newPlayers.filter(p => p.isImpostor && p.isAlive).length;
+
+      if (aliveImpostors === 0) {
+          // ALL IMPOSTORS DEAD -> CIVILIANS WIN
+          setWinner('civilian');
+          setWinReason(`Impostor ${caughtImp.name} failed guess. Civilians Win!`);
+          setPhase('end');
+      } else {
+          // GAME CONTINUES
+          setGameData(prev => ({ 
+            ...prev, 
+            caughtImpostor: null,
+            turnLog: [...prev.turnLog, `Impostor ${caughtImp.name} failed guess and was executed. Game ON!`] 
+          }));
+          setGuessSelection(''); // Reset selection
+          setPhase('playing');
+      }
     }
-    setPhase('end');
   };
 
   // --- RENDERERS ---
@@ -503,6 +528,11 @@ export default function ClashImpostorApp() {
 
   const renderReveal = () => {
     const player = players[currentPlayerIndex];
+    // FIX FOR BLIND MODE: Use neutral colors if showRoles is false
+    const glowColor = settings.showRoles 
+        ? (player.isImpostor ? 'bg-red-500/30' : 'bg-blue-500/30') 
+        : 'bg-[#FFCC00]/20'; 
+
     return (
       <div className="flex flex-col h-full justify-center items-center animate-in zoom-in duration-300 p-4">
         <Panel className="w-full max-w-md !p-0">
@@ -515,7 +545,7 @@ export default function ClashImpostorApp() {
 
           <div className="p-8 flex flex-col items-center min-h-[420px] justify-center relative bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-opacity-20">
             {/* Background Glow */}
-            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full blur-[90px] ${player.isImpostor && isCardVisible ? 'bg-red-500/30' : 'bg-blue-500/30'}`}></div>
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full blur-[90px] ${isCardVisible ? glowColor : ''}`}></div>
 
             {!isCardVisible ? (
               <div className="text-center space-y-8 relative z-10 w-full animate-in fade-in duration-500">
@@ -600,7 +630,7 @@ export default function ClashImpostorApp() {
 
       {/* Logs */}
       {gameData.turnLog.length > 0 && (
-        <div className="bg-[#FF4D4D]/10 border border-[#FF4D4D]/30 p-4 rounded-2xl space-y-2">
+        <div className="bg-[#FF4D4D]/10 border border-[#FF4D4D]/30 p-4 rounded-2xl space-y-2 max-h-40 overflow-y-auto">
            {gameData.turnLog.map((log, i) => (
                <div key={i} className="flex items-center gap-2 text-xs font-bold text-red-200">
                    <Skull className="w-3 h-3 text-[#FF4D4D]" /> {log}
@@ -739,12 +769,11 @@ export default function ClashImpostorApp() {
                     alt="Civilian Win" 
                     className="w-40 h-40 object-cover rounded-[2rem] shadow-[0_10px_0_#1A3D7B] border-4 border-[#8AC0FF]"
                     onError={(e) => {
-                        // Fallback kalau gambar belum ada/error, balik ke Icon
                         e.target.style.display = 'none';
                         e.target.nextSibling.style.display = 'block';
                     }}
                 />
-                {/* Fallback Icon (Hidden by default) */}
+                {/* Fallback Icon */}
                 <div className="hidden bg-gradient-to-b from-[#4A8DFF] to-[#2A5DAB] p-8 rounded-[2rem] shadow-[0_10px_0_#1A3D7B] border-4 border-[#8AC0FF]">
                     <ShieldAlert className="w-24 h-24 text-white drop-shadow-md" />
                 </div>
